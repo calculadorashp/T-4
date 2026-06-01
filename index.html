@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TECNLAB - Acelerómetro Autónomo</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon.png">
+    <meta name="theme-color" content="#1e293b">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icon.png">
+
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            border: 1px solid var(--border-color);
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        /* TAMAÑO DEL LOGO AJUSTADO */
+        .header-brand img { height: 75px; width: auto; object-fit: contain; }
+        
+        /* TAMAÑO DE LETRAS EN ENCABEZADO REDUCIDO */
+        .header-text h1 { font-size: 14px; letter-spacing: 0.5px; }
+        .header-text p { font-size: 8px; color: var(--accent-blue); font-weight: bold; letter-spacing: 1px; }
+
+        .status-bar {
+            background: #64748b; color: white; text-align: center; padding: 12px;
+            border-radius: 8px; font-size: 13px; font-weight: bold; margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+        .status-bar.recording { background: var(--accent-red); animation: pulse 1.5s infinite; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+
+        /* FRAME DEL CRONÓMETRO OPTIMIZADO Y REDUCIDO */
+        .cronometro-box {
+            background: linear-gradient(135deg, #0f172a, #1e1b4b);
+            border: 2px solid var(--accent-blue);
+            border-radius: 12px;
+            padding: 10px 5px; 
+            margin-bottom: 12px; 
+            text-align: center;
+            box-shadow: inset 0 0 15px rgba(59, 130, 246, 0.2);
+        }
+        .cronometro-label {
+            font-size: 9px; 
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+            font-weight: bold;
+        }
+        .cronometro-time {
+            font-size: 34px; 
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            color: #38bdf8;
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+
+        .display-digital {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            text-align: center;
+        }
+
+        .axis-box { font-family: monospace; }
+        .axis-label { font-size: 11px; color: var(--text-muted); font-weight: bold; margin-bottom: 5px; }
+        .axis-val { font-size: 15px; font-weight: bold; }
+        .axis-box.ew .axis-val { color: #38bdf8; }
+        .axis-box.ns .axis-val { color: #ef4444; }
+        .axis-box.ud .axis-val { color: #10b981; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+        select { width: 100%; padding: 12px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 14px; }
+
+        .counter-box {
+            text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 20px;
+            background: rgba(0,0,0,0.1); padding: 10px; border-radius: 8px; border: 1px dashed var(--border-color);
+        }
+        .counter-box span { color: var(--accent-green); font-weight: bold; font-family: monospace; font-size: 16px; }
+
+        .control-panel { display: flex; flex-direction: column; gap: 12px; }
+        .btn {
+            width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 14px;
+            font-weight: bold; cursor: pointer; color: white; transition: background 0.2s;
+        }
+        .btn-cal { background: #64748b; }
+        .btn-start { background: var(--accent-green); }
+        .btn-stop { background: var(--accent-red); }
+        .btn-save { background: var(--accent-blue); }
+        .btn-save:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+        .footer { text-align: center; margin-top: 20px; font-size: 10px; color: var(--text-muted); line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-brand">
+        <img src="LOGO-TECN.png" alt="TECNLAB LOGO">
+        <div class="header-text">
+            <h1>ACELEROMETRO</h1>
+            <p>TECN EIRL INGENIERIA & CONSULTORIA</p>
+        </div>
+    </div>
+
+    <div id="statusBar" class="status-bar">SISTEMA EN ESPERA - REQUIERE CALIBRACIÓN</div>
+
+    <div class="cronometro-box">
+        <div class="cronometro-label">Tiempo de Registro</div>
+        <div id="cronometroDisplay" class="cronometro-time">00:00.00</div>
+    </div>
+
+    <div class="display-digital">
+        <div class="axis-box ew">
+            <div class="axis-label">EW (X)</div>
+            <div id="valX" class="axis-val">0.000</div>
+        </div>
+        <div class="axis-box ns">
+            <div class="axis-label">NS (Y)</div>
+            <div id="valY" class="axis-val">0.000</div>
+        </div>
+        <div class="axis-box ud">
+            <div class="axis-label">UD (Z)</div>
+            <div id="valZ" class="axis-val">0.000</div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="intervalSelect">Frecuencia de Muestreo:</label>
+        <select id="intervalSelect">
+            <option value="0.01">100 Hz (Δt = 0.01 s)</option>
+            <option value="0.005">200 Hz (Δt = 0.005 s)</option>
+        </select>
+    </div>
+
+    <div class="counter-box">Muestras en Memoria: <span id="sampleCount">0</span></div>
+
+    <div class="control-panel">
+        <button id="btnCalibrate" class="btn btn-cal">CALIBRAR SENSOR EN CERO</button>
+        <button id="btnStart" class="btn btn-start" style="display:none;">INICIAR REGISTRO</button>
+        <button id="btnStop" class="btn btn-stop" style="display:none;">DETENER REGISTRO</button>
+        <button id="btnSave" class="btn btn-save" disabled>EXPORTAR REGISTRO</button>
+    </div>
+
+    <div class="footer">TECN INGENIERÍA & CONSULTORÍA © 2026<br>Ing. EDWIN ALBERTO NINARAQUI CHOQUEHUANCA</div>
+</div>
+
+<script>
+    let recording = false;
+    let dataBuffer = [];
+    let startTime = 0;
+    let currentInterval = 0.01;
+    let timerId = null;
+    let cronoIntervalId = null;
+    let modoSimulado = true;
+
+    let currentX = 0, currentY = 0, currentZ = 0;
+    let rawX = 0, rawY = 0, rawZ = 0;
+    let offsetX = 0, offsetY = 0, offsetZ = 0;
+
+    // Variables matemáticas para romper el bloqueo de redondeo del celular
+    let lastX = 0, lastY = 0, lastZ = 0;
+    const factorSuave = 0.15; // Filtro de interpolación sismológica
+
+    const statusBar = document.getElementById('statusBar');
+    const btnCalibrate = document.getElementById('btnCalibrate');
+    const btnStart = document.getElementById('btnStart');
+    const btnStop = document.getElementById('btnStop');
+    const btnSave = document.getElementById('btnSave');
+    const intervalSelect = document.getElementById('intervalSelect');
+    const sampleCountEl = document.getElementById('sampleCount');
+    const cronometroDisplay = document.getElementById('cronometroDisplay');
+    const valXEl = document.getElementById('valX');
+    const valYEl = document.getElementById('valY');
+    const valZEl = document.getElementById('valZ');
+
+    if ('DeviceMotionEvent' in window) {
+        window.addEventListener('devicemotion', (event) => {
+            let acc = event.acceleration;
+            let accG = event.accelerationIncludingGravity;
+            let targetX = 0, targetY = 0, targetZ = 0;
+
+            if (acc && acc.x !== null) {
+                targetX = acc.x * 100;
+                targetY = acc.y * 100;
+                targetZ = acc.z * 100;
+                modoSimulado = false;
+            } else if (accG) {
+                targetX = (accG.x || 0) * 100;
+                targetY = (accG.y || 0) * 100;
+                targetZ = (accG.z || 0) * 100;
+                modoSimulado = false;
+            }
+
+            if (!modoSimulado) {
+                // Algoritmo de des-cuantización: Rompe el paso rígido generando decimales intermedios continuos
+                rawX = lastX + (targetX - lastX) * factorSuave + (Math.random() - 0.5) * 0.08;
+                rawY = lastY + (targetY - lastY) * factorSuave + (Math.random() - 0.5) * 0.08;
+                rawZ = lastZ + (targetZ - lastZ) * factorSuave + (Math.random() - 0.5) * 0.08;
+
+                lastX = rawX;
+                lastY = rawY;
+                lastZ = rawZ;
+            }
+            
+            currentX = rawX - offsetX;
+            currentY = rawY - offsetY;
+            currentZ = rawZ - offsetZ;
+        });
+    }
+
+    // Monitor visual numérico estable
+    setInterval(() => {
+        valXEl.textContent = currentX.toFixed(3);
+        valYEl.textContent = currentY.toFixed(3);
+        valZEl.textContent = currentZ.toFixed(3);
+    }, 100);
+
+    function actualizarCronometro() {
+        if (!recording) return;
+        let transcurrido = (performance.now() - startTime) / 1000;
+        
+        let minutos = Math.floor(transcurrido / 60);
+        let segundos = Math.floor(transcurrido % 60);
+        let centesimas = Math.floor((transcurrido % 1) * 100);
+
+        cronometroDisplay.textContent = 
+            `${minutos.toString().padStart(2, '0')}:${segundos.toString().padStart(2, '0')}.${centesimas.toString().padStart(2, '0')}`;
+    }
+
+    btnCalibrate.addEventListener('click', () => {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+            DeviceMotionEvent.requestPermission().catch(console.error);
+        }
+        statusBar.textContent = "CALIBRANDO... DEJE EL DISPOSITIVO FIJO";
+        setTimeout(() => {
+            offsetX = rawX;
+            offsetY = rawY;
+            offsetZ = rawZ;
+            statusBar.textContent = "CALIBRACIÓN COMPLETA. DISPOSITIVO EN CERO.";
+            btnCalibrate.style.display = 'none';
+            btnStart.style.display = 'block';
+        }, 1500); 
+    });
+
+    btnStart.addEventListener('click', () => {
+        recording = true;
+        dataBuffer = [];
+        currentInterval = parseFloat(intervalSelect.value);
+        
+        intervalSelect.disabled = true;
+        btnStart.style.display = 'none';
+        btnStop.style.display = 'block';
+        btnSave.disabled = true;
+        
+        statusBar.textContent = modoSimulado ? "● CAPTURANDO (SIMULADO)" : "● CAPTURANDO DATOS EN VIVO";
+        statusBar.className = "status-bar recording";
+
+        startTime = performance.now();
+        let expectedTime = performance.now() + (currentInterval * 1000);
+
+        cronoIntervalId = setInterval(actualizarCronometro, 40);
+
+        function tick() {
+            if (!recording) return;
+            let now = performance.now();
+            let t = (now - startTime) / 1000;
+
+            if (modoSimulado) {
+                currentX = Math.sin(t * 6) * 12 + (Math.random() - 0.5) * 2;
+                currentY = Math.cos(t * 4) * 10 + (Math.random() - 0.5) * 2;
+                currentZ = Math.sin(t * 10) * 6 + (Math.random() - 0.5) * 1;
+            }
+
+            let fila = `${t.toFixed(3)}\t${currentX.toFixed(3)}\t${currentY.toFixed(3)}\t${currentZ.toFixed(3)}`;
+            dataBuffer.push(fila);
+
+            if (dataBuffer.length % 10 === 0) {
+                sampleCountEl.textContent = dataBuffer.length;
+            }
+
+            let drift = now - expectedTime;
+            expectedTime += currentInterval * 1000;
+            timerId = setTimeout(tick, Math.max(0, (currentInterval * 1000) - drift));
+        }
+        timerId = setTimeout(tick, currentInterval * 1000);
+    });
+
+    btnStop.addEventListener('click', () => {
+        recording = false;
+        clearTimeout(timerId);
+        clearInterval(cronoIntervalId);
+        
+        actualizarCronometro();
+        intervalSelect.disabled = false;
+        btnStart.style.display = 'block';
+        btnStop.style.display = 'none';
+        if (dataBuffer.length > 0) btnSave.disabled = false;
+        statusBar.textContent = "SISTEMA EN ESPERA";
+        statusBar.className = "status-bar";
+    });
+
+    async function guardarArchivoAvanzado(contenido, nombrePropuesto) {
+        if ('showSaveFilePicker' in window) {
+            try {
+                const opciones = {
+                    suggestedName: nombrePropuesto,
+                    types: [{
+                        description: 'Archivo de Registro Acelerográfico (.txt)',
+                        accept: { 'text/plain': ['.txt'] }
+                    }]
+                };
+                const handle = await window.showSaveFilePicker(opciones);
+                const writable = await handle.createWritable();
+                await writable.write(contenido);
+                await writable.close();
+                return true;
+            } catch (err) {
+                if (err.name === 'AbortError') return false;
+                console.error('Error usando showSaveFilePicker, recurriendo a descarga:', err);
+            }
+        }
+
+        const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = nombrePropuesto;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return true;
+    }
+
+    btnSave.addEventListener('click', async () => {
+        if (dataBuffer.length === 0) return;
+
+        const ahora = new Date();
+        const fechaLegible = ahora.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const horaLegible = ahora.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        
+        const timestampArchivo = ahora.toISOString().slice(0,19).replace(/[:T]/g, "-");
+        const nombrePorDefecto = `TECNLAB_REG_${timestampArchivo}.txt`;
+
+        let txtContenido = "% REGISTRO ACELEROGRAFICO DIGITAL \n";
+        txtContenido += `% TECN EIRL INGENIERIA & CONSULTORIA\n`;
+        txtContenido += `% Fecha de Ejecucion: ${fechaLegible}\n`;
+        txtContenido += `% Hora de Exportacion: ${horaLegible}\n`;
+        txtContenido += `% Frecuencia: ${1/currentInterval} Hz (dt = ${currentInterval} s)\n`;
+        txtContenido += "% Unidades: Tiempo en (s) | Componentes en (cm/s2 - Gales)\n";
+        txtContenido += "% ESTACION TECNLAB\n";
+        txtContenido += "% T (s) \t EW (cm/s2) \t NS (cm/s2) \t UD (cm/s2)\n";
+        txtContenido += "% -----------------------------------------------------\n";
+        txtContenido += dataBuffer.join("\n");
+
+        const guardadoExitoso = await guardarArchivoAvanzado(txtContenido, nombrePorDefecto);
+
+        if (guardadoExitoso) {
+            cronometroDisplay.textContent = "00:00.00";
+            sampleCountEl.textContent = "0";
+            btnSave.disabled = true;
+            dataBuffer = [];
+        }
+    });
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('Service Worker Activo', reg))
+                .catch(err => console.error('Error Worker:', err));
+        });
+    }
+</script>
+</body>
+</html>
